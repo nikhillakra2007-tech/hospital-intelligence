@@ -10,6 +10,7 @@ const Hospitals = lazy(() => import("@/pages/Hospitals"));
 const Patients = lazy(() => import("@/pages/Patients"));
 const Risk = lazy(() => import("@/pages/Risk"));
 const Environment = lazy(() => import("@/pages/Environment"));
+const States = lazy(() => import("@/pages/States"));
 
 function RouteFallback() {
   return (
@@ -60,6 +61,14 @@ export default function App() {
           element={
             <Suspense fallback={<RouteFallback />}>
               <Environment />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/states"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <States />
             </Suspense>
           }
         />

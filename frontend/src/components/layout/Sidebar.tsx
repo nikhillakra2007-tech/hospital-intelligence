@@ -5,6 +5,7 @@ import {
   IconDashboard,
   IconDrop,
   IconHospital,
+  IconPin,
   IconPulse,
   IconUsers,
 } from "@/components/common/icons";
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { to: "/patients", label: "Patients", icon: <IconUsers /> },
   { to: "/risk", label: "Risk Intelligence", icon: <IconPulse /> },
   { to: "/environment", label: "Environment", icon: <IconDrop /> },
+  { to: "/states", label: "National Map", icon: <IconPin /> },
 ];
 
 export default function Sidebar({ className, onNavigate }: SidebarProps) {
