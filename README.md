@@ -49,7 +49,13 @@ graph TD
    - Real-time aggregation of total beds, reported beds, ICU capacity, and emergency-ready facilities.
    - Hospital ranking and instant search with fuzzy matching across names, localities, and districts.
 
-4. **Environmental & Climate Health Context**
+4. **National Hospital Explorer (All 36 States & UTs)**
+   - **55,656 real hospital locations** across every Indian state and union territory, explorable on an interactive map with clustering and name search.
+   - Facility locations: **(c) OpenStreetMap contributors**, licensed under **ODbL 1.0** (<https://www.openstreetmap.org/copyright>), via the Geofabrik India extract of **2026-11-27**.
+   - Community-maintained data: listings may be incomplete or stale and are **not verified for emergency availability**.
+   - The ML risk model remains a **Delhi-only synthetic demonstration** and is kept clearly separate from this real-world dataset.
+
+5. **Environmental & Climate Health Context**
    - Monitored AQI, temperature, and rainfall records across regional health grids.
    - Correlates environmental severity with population health vulnerability.
 
