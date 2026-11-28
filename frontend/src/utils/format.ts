@@ -54,16 +54,25 @@ export interface AqiBand {
   dotClass: string;
 }
 
+/**
+ * CPCB National AQI bands (the standard used for Delhi air quality):
+ *   0-50 Good, 51-100 Satisfactory, 101-200 Moderate,
+ *   201-300 Poor, 301-400 Very Poor, 401+ Severe.
+ */
 export function aqiBand(aqi: number | null | undefined): AqiBand {
   if (aqi == null)
     return { label: "No data", badgeClass: "badge-slate", dotClass: "bg-ink-faint" };
   if (aqi <= 50)
     return { label: "Good", badgeClass: "badge-emerald", dotClass: "bg-emerald-500" };
   if (aqi <= 100)
+    return { label: "Satisfactory", badgeClass: "badge-lime", dotClass: "bg-lime-400" };
+  if (aqi <= 200)
     return { label: "Moderate", badgeClass: "badge-amber", dotClass: "bg-amber-400" };
-  if (aqi <= 150)
-    return { label: "Poor", badgeClass: "badge-red", dotClass: "bg-orange-400" };
-  return { label: "Severe", badgeClass: "badge-red", dotClass: "bg-red-500" };
+  if (aqi <= 300)
+    return { label: "Poor", badgeClass: "badge-orange", dotClass: "bg-orange-400" };
+  if (aqi <= 400)
+    return { label: "Very Poor", badgeClass: "badge-red", dotClass: "bg-red-500" };
+  return { label: "Severe", badgeClass: "badge-red", dotClass: "bg-red-700" };
 }
 
 export const HOSPITAL_TYPE_BADGE_CLASS: Record<string, string> = {
