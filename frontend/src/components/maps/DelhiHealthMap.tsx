@@ -21,16 +21,14 @@ import { useThemeContext } from "@/components/layout/AppLayout";
 export const DELHI_CENTER: [number, number] = [28.62, 77.13];
 export const DELHI_ZOOM = 11;
 
-const TILE_LIGHT = {
+// OpenStreetMap standard tiles for both themes. CARTO dark basemaps now
+// require an API key (their keyless endpoints return "API KEY REQUIRED"
+// watermark tiles), so the dark theme instead renders these tiles through
+// the CSS filter in index.css (.dark .leaflet-tile).
+const TILE = {
   url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
   attribution:
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-};
-
-const TILE_DARK = {
-  url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-  attribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
 };
 
 export type HospitalRiskBand = "high" | "moderate" | "low" | "none";
@@ -385,7 +383,6 @@ export default function DelhiHealthMap({
 }) {
   const { theme } = useThemeContext();
 
-  const tiles = theme === "dark" ? TILE_DARK : TILE_LIGHT;
   const gridColor = theme === "dark" ? "#818CF8" : "#4F46E5";
   const boundaryColor = theme === "dark" ? "#6366F1" : "#3730A3";
   const poiColor = theme === "dark" ? "#F59E0B" : "#D97706";
@@ -423,7 +420,7 @@ export default function DelhiHealthMap({
         preferCanvas
         className="h-full w-full"
       >
-        <TileLayer attribution={tiles.attribution} url={tiles.url} />
+        <TileLayer attribution={TILE.attribution} url={TILE.url} />
 
         {data.boundary_rings.map((ring, i) => (
           <Polygon

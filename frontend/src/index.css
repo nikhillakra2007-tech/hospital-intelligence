@@ -144,6 +144,14 @@
     @apply badge bg-violet-500/10 text-violet-700 ring-violet-600/25 dark:text-violet-300;
   }
 
+  .badge-lime {
+    @apply badge bg-lime-500/10 text-lime-700 ring-lime-600/25 dark:text-lime-300;
+  }
+
+  .badge-orange {
+    @apply badge bg-orange-500/10 text-orange-700 ring-orange-600/25 dark:text-orange-300;
+  }
+
   .badge-slate {
     @apply badge bg-ink/5 text-ink-soft ring-ink/15;
   }
@@ -189,7 +197,10 @@
 }
 
 .dark .leaflet-tile {
-  filter: none;
+  /* Dark-theme basemap: invert the standard OSM tiles instead of using a
+     separate dark tile provider (CARTO's keyless dark basemaps were retired
+     behind an API key). */
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.75);
 }
 
 .dark .leaflet-popup-content-wrapper,
