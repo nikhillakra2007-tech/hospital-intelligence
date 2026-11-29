@@ -46,24 +46,16 @@ function StageNode({
   );
 }
 
-function Arrow() {
-  return (
-    <div className="flex items-start pt-4" aria-hidden>
-      <span className="text-ink-faint">→</span>
-    </div>
-  );
-}
-
 export default function ModelPipeline({ info, compact = true }: ModelPipelineProps) {
   void info;
   return (
     <div className="rounded-xl border border-line bg-canvas/60 p-4">
-      <div className="flex flex-wrap items-start gap-x-1 gap-y-4">
+      {/* Auto-fit columns with a minimum stage width: the grid wraps to as
+          many rows as the card needs, so stage labels never overlap. Stage
+          numbers carry the sequence. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-2 gap-y-4">
         {STAGES.map((stage, i) => (
-          <div key={stage.key} className="flex min-w-0 flex-1 items-start gap-1">
-            <StageNode stage={stage} index={i} />
-            {i < STAGES.length - 1 && <Arrow />}
-          </div>
+          <StageNode key={stage.key} stage={stage} index={i} />
         ))}
       </div>
       {!compact && (

@@ -45,27 +45,46 @@ export function useApi<T>(
 
 export type BackendStatus = "checking" | "online" | "offline";
 
+const HEALTH_RETRY_MS = 8_000;
+const HEALTH_RECHECK_MS = 60_000;
+
+/**
+ * Backend reachability for the header badge. Polls the lightweight /health
+ * endpoint: a failed check retries quickly (the Render free tier can take
+ * ~30-60s to wake from sleep, longer than any single request timeout), and
+ * once online it re-checks periodically so the badge recovers by itself.
+ */
 export function useBackendStatus(): BackendStatus {
   const [status, setStatus] = useState<BackendStatus>("checking");
 
   useEffect(() => {
     let active = true;
+    let timer = 0;
 
-    // Use an API endpoint that is already confirmed to work
-    // from the deployed Vercel frontend.
-    api
-      .get("/api/dashboard/summary", {
-        timeout: 15000,
-      })
-      .then(() => {
-        if (active) setStatus("online");
-      })
-      .catch(() => {
-        if (active) setStatus("offline");
-      });
+    const check = (wasOnline: boolean) => {
+      api
+        .get("/health", { timeout: 10_000 })
+        .then(() => {
+          if (!active) return;
+          setStatus("online");
+          timer = window.setTimeout(() => check(true), HEALTH_RECHECK_MS);
+        })
+        .catch(() => {
+          if (!active) return;
+          setStatus("offline");
+          // Keep retrying: a sleeping backend wakes within a minute or two.
+          timer = window.setTimeout(
+            () => check(false),
+            wasOnline ? HEALTH_RECHECK_MS : HEALTH_RETRY_MS,
+          );
+        });
+    };
+
+    check(false);
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, []);
 
