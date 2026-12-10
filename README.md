@@ -178,6 +178,7 @@ Open `http://localhost:5173` in your browser.
 ### Frontend (Vercel)
 - Configured with Vite build output in `dist/`.
 - Deployed via the Vercel CLI / GitHub integration.
+- **SPA rewrites are required** (`vercel.json`, at the repo root and in `frontend/`): the app uses `BrowserRouter`, so without a catch-all rewrite every deep link (`/hospitals`, `/risk`, `/environment`, `/states`) returns Vercel's 404 page on a hard load, and a shared link or a page refresh breaks.
 - Production environment variable: `VITE_API_BASE_URL=https://hospital-intelligence-backend.onrender.com`.
 
 ### Backend (Render)
