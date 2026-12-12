@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterStateHospitals, stateBounds } from "@/utils/stateHospitals";
+import { filterStateHospitals, resolveStateSlug, stateBounds } from "@/utils/stateHospitals";
 import { INDIA_STATES } from "@/data/indiaStates";
 import type { StateHospital } from "@/data/indiaStates";
 
@@ -56,5 +56,23 @@ describe("stateBounds", () => {
     expect(b!.center).toEqual([19, 74]);
     expect(b!.minLo).toBe(72);
     expect(b!.maxLo).toBe(76);
+  });
+});
+
+describe("resolveStateSlug", () => {
+  const known = ["maharashtra", "kerala", "delhi"];
+
+  it("keeps a known slug", () => {
+    expect(resolveStateSlug("kerala", known, "maharashtra")).toBe("kerala");
+  });
+
+  it("falls back for missing or unknown slugs", () => {
+    expect(resolveStateSlug(null, known, "maharashtra")).toBe("maharashtra");
+    expect(resolveStateSlug("", known, "maharashtra")).toBe("maharashtra");
+    expect(resolveStateSlug("atlantis", known, "maharashtra")).toBe("maharashtra");
+  });
+
+  it("normalises case and surrounding whitespace", () => {
+    expect(resolveStateSlug("  Kerala ", known, "maharashtra")).toBe("kerala");
   });
 });

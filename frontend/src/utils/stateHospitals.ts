@@ -27,3 +27,16 @@ export function stateBounds(
   }
   return { center: [(minLa + maxLa) / 2, (minLo + maxLo) / 2], minLa, maxLa, minLo, maxLo };
 }
+
+/**
+ * Resolve a `?state=` value against the known states, falling back to the
+ * default state when it is missing or unknown (e.g. a hand-edited link).
+ */
+export function resolveStateSlug(
+  raw: string | null | undefined,
+  knownSlugs: readonly string[],
+  fallback: string,
+): string {
+  const slug = (raw ?? "").trim().toLowerCase();
+  return knownSlugs.includes(slug) ? slug : fallback;
+}
