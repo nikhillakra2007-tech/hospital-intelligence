@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet.markercluster/dist/MarkerCluster.css";
@@ -19,7 +20,7 @@ import {
   INDIA_STATES,
   type StateHospitalData,
 } from "@/data/indiaStates";
-import { filterStateHospitals, stateBounds } from "@/utils/stateHospitals";
+import { filterStateHospitals, resolveStateSlug, stateBounds } from "@/utils/stateHospitals";
 import { fmtInt } from "@/utils/format";
 
 const TILE = {
@@ -104,13 +105,64 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const DEFAULT_SLUG = "maharashtra";
+const STATE_SLUGS = INDIA_STATES.map((s) => s.slug);
+
 export default function States() {
-  const [slug, setSlug] = useState("maharashtra");
-  const [query, setQuery] = useState("");
+  // The selected state and search live in the URL, so a shared link or a
+  // refresh reopens the same view instead of resetting to the default state.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const slug = resolveStateSlug(searchParams.get("state"), STATE_SLUGS, DEFAULT_SLUG);
+  const query = searchParams.get("q") ?? "";
   const [data, setData] = useState<StateHospitalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef(0);
+
+  // One updater per user action: two setSearchParams calls in the same event
+  // each start from the pre-event params, so the second silently undoes the first.
+  const updateParams = useCallback(
+    (mutate: (params: URLSearchParams) => void) => {
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          mutate(params);
+          return params;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const setSlug = useCallback(
+    (next: string) => {
+      updateParams((params) => {
+        params.set("state", next);
+        params.delete("q");
+      });
+    },
+    [updateParams],
+  );
+
+  const setQuery = useCallback(
+    (next: string) => {
+      updateParams((params) => {
+        if (next) params.set("q", next);
+        else params.delete("q");
+      });
+    },
+    [updateParams],
+  );
+
+  // Canonicalise the URL once so the address bar is always shareable.
+  useEffect(() => {
+    if (searchParams.get("state") !== slug) {
+      const params = new URLSearchParams(searchParams);
+      params.set("state", slug);
+      setSearchParams(params, { replace: true });
+    }
+  }, [searchParams, setSearchParams, slug]);
 
   useEffect(() => {
     const requestId = ++requestRef.current;
@@ -156,7 +208,6 @@ export default function States() {
           value={slug}
           onChange={(e) => {
             setSlug(e.target.value);
-            setQuery("");
           }}
           className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-indigo-400"
           aria-label="Select state or union territory"
