@@ -1,7 +1,10 @@
 # Hospital Intelligence
 
+
 > **Healthcare Command Center & Population Risk Analytics Platform**  
 > An end-to-end intelligence system for regional healthcare monitoring, hospital bed capacity tracking, environmental exposure analysis, and ML-driven patient cardiac risk prediction across the National Capital Territory of Delhi.
+
+[![CI](https://github.com/nikhillakra2007-tech/hospital-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/nikhillakra2007-tech/hospital-intelligence/actions/workflows/ci.yml)
 
 ---
 
