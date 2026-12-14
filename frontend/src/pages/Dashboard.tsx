@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import KpiCard, { KpiSkeleton } from "@/components/common/KpiCard";
 import SectionCard from "@/components/common/SectionCard";
@@ -6,7 +6,8 @@ import Modal from "@/components/common/Modal";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import HospitalFinder from "@/components/dashboard/HospitalFinder";
 import ModelPipeline from "@/components/risk/ModelPipeline";
-import DelhiHealthMap from "@/components/maps/DelhiHealthMap";
+import Deferred from "@/components/common/Deferred";
+const DelhiHealthMap = lazy(() => import("@/components/maps/DelhiHealthMap"));
 import {
   IconAlert,
   IconHeart,
@@ -372,7 +373,7 @@ export default function Dashboard() {
                 hospitals={enriched}
                 query={finderQuery}
                 onQueryChange={setFinderQuery}
-                selectedId={selectedHospitalId}
+                    selectedId={selectedHospitalId}
                 onSelect={focusOnMap}
               />
               {selectedHospitalId && (
@@ -396,15 +397,19 @@ export default function Dashboard() {
             ) : !delhiMap.data ? (
               <LoadingState rows={3} label="Loading Delhi spatial data…" />
             ) : (
-              <DelhiHealthMap
-                data={delhiMap.data}
-                trackedHospitals={enriched}
-                selectedId={selectedHospitalId}
-                focusTick={focusTick}
-                onSelectHospital={setSelectedHospitalId}
-                onViewDetails={(id) => setDetailId(id)}
-                onClearSelection={() => setSelectedHospitalId(null)}
-              />
+              <Deferred fallback={<LoadingState rows={3} label="Loading Delhi map…" />}>
+                <Suspense fallback={<LoadingState rows={3} label="Loading Delhi map…" />}>
+                  <DelhiHealthMap
+                    data={delhiMap.data}
+                    trackedHospitals={enriched}
+                    selectedId={selectedHospitalId}
+                    focusTick={focusTick}
+                    onSelectHospital={setSelectedHospitalId}
+                    onViewDetails={(id) => setDetailId(id)}
+                    onClearSelection={() => setSelectedHospitalId(null)}
+                  />
+                </Suspense>
+              </Deferred>
             )}
           </SectionCard>
         </div>
