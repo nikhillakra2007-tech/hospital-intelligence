@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
 import { IconClose, IconMenu, IconMoon, IconSun } from "@/components/common/icons";
 import { useBackendStatus } from "@/hooks/useApi";
+import { BACKEND_WAKEUP_HINT, backendStatusLabel } from "@/utils/backendStatus";
 import { cx } from "@/utils/format";
 
 export type Theme = "light" | "dark";
@@ -31,6 +32,16 @@ export default function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { theme, setTheme } = useThemeState();
   const status = useBackendStatus();
+  // A free-tier backend can take ~30s to wake; after a few seconds say so.
+  const [backendWaking, setBackendWaking] = useState(false);
+  useEffect(() => {
+    if (status !== "checking") {
+      setBackendWaking(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setBackendWaking(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -112,11 +123,9 @@ export default function AppLayout() {
                         : "bg-red-500",
                   )}
                 />
-                {status === "online"
-                  ? "Backend online"
-                  : status === "checking"
-                    ? "Checking backend"
-                    : "Backend offline"}
+                <span title={status === "checking" ? BACKEND_WAKEUP_HINT : undefined}>
+                  {backendStatusLabel(status, backendWaking)}
+                </span>
               </span>
               <motion.button
                 type="button"
