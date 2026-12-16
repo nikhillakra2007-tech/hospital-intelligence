@@ -1,13 +1,25 @@
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { IconAlert, IconRefresh } from "@/components/common/icons";
+import { BACKEND_WAKEUP_HINT } from "@/utils/backendStatus";
 
 export function LoadingState({
   label = "Loading data…",
   rows = 3,
+  /** Seconds of waiting before the slow-backend note appears. */
+  hintAfterSeconds = 6,
 }: {
   label?: string;
   rows?: number;
+  hintAfterSeconds?: number;
 }) {
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), hintAfterSeconds * 1000);
+    return () => window.clearTimeout(timer);
+  }, [hintAfterSeconds]);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -19,6 +31,11 @@ export function LoadingState({
         <div key={i} className="skeleton h-10 w-full" />
       ))}
       <p className="muted pt-1 text-center text-xs">{label}</p>
+      {slow && (
+        <p className="muted mx-auto max-w-sm text-center text-[11px] leading-relaxed">
+          {BACKEND_WAKEUP_HINT}
+        </p>
+      )}
     </motion.div>
   );
 }
