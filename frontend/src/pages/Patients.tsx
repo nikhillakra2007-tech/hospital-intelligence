@@ -1,25 +1,83 @@
-import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useCallback, useMemo, useState } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/states";
 import PatientDetailModal from "@/components/patients/PatientDetailModal";
 import { IconChevronLeft, IconChevronRight, IconSearch } from "@/components/common/icons";
 import { useApi } from "@/hooks/useApi";
 import { getPatients, getRiskAssessments } from "@/services/api";
-import type { Patient, RiskAssessment, RiskCategory } from "@/types";
+import type { Patient, RiskAssessment } from "@/types";
 import { cx, riskBadgeClass } from "@/utils/format";
+import { parsePatientFilters, type RiskFilter } from "@/utils/patientFilters";
 
 const PAGE_SIZE = 8;
 
-type RiskFilter = "all" | RiskCategory | "unassessed";
+type RiskFilterValue = RiskFilter | "unassessed";
 
 export default function Patients() {
   const patients = useApi(() => getPatients({ limit: 500 }), []);
   const assessments = useApi(() => getRiskAssessments({ limit: 500 }), []);
 
-  const [search, setSearch] = useState("");
-  const [district, setDistrict] = useState("all");
-  const [riskFilter, setRiskFilter] = useState<RiskFilter>("all");
-  const [page, setPage] = useState(0);
+  // Filters and page live in the URL so a shared or refreshed link reopens the
+  // same view; one params mutation per action keeps them from clobbering
+  // each other (two setSearchParams calls in one event both start from the
+  // pre-event params).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const updateParams = useCallback(
+    (mutate: (params: URLSearchParams) => void) => {
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          mutate(params);
+          return params;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const { search, district, riskFilter, page } = parsePatientFilters(searchParams);
+
+  const setSearch = useCallback(
+    (value: string) => {
+      updateParams((params) => {
+        if (value) params.set("q", value);
+        else params.delete("q");
+        params.delete("page");
+      });
+    },
+    [updateParams],
+  );
+  const setDistrict = useCallback(
+    (value: string) => {
+      updateParams((params) => {
+        if (value !== "all") params.set("district", value);
+        else params.delete("district");
+        params.delete("page");
+      });
+    },
+    [updateParams],
+  );
+  const setRiskFilterValue = useCallback(
+    (value: RiskFilterValue) => {
+      updateParams((params) => {
+        if (value !== "all") params.set("risk", value);
+        else params.delete("risk");
+        params.delete("page");
+      });
+    },
+    [updateParams],
+  );
+  const setPage = useCallback(
+    (next: number) => {
+      updateParams((params) => {
+        if (next > 0) params.set("page", String(next));
+        else params.delete("page");
+      });
+    },
+    [updateParams],
+  );
   const [selected, setSelected] = useState<Patient | null>(null);
 
   const latestByPatient = useMemo(() => {
@@ -99,7 +157,6 @@ export default function Patients() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(0);
             }}
             placeholder="Search patient ID or district…"
             className="input-base pl-9"
@@ -109,7 +166,6 @@ export default function Patients() {
           value={district}
           onChange={(e) => {
             setDistrict(e.target.value);
-            setPage(0);
           }}
           className="input-base"
         >
@@ -123,8 +179,7 @@ export default function Patients() {
         <select
           value={riskFilter}
           onChange={(e) => {
-            setRiskFilter(e.target.value as RiskFilter);
-            setPage(0);
+            setRiskFilterValue(e.target.value as RiskFilterValue);
           }}
           className="input-base"
         >
@@ -269,7 +324,7 @@ export default function Patients() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => setPage(effectivePage - 1)}
                 disabled={effectivePage === 0}
                 className={cx("btn-ghost h-8 px-2")}
                 aria-label="Previous page"
@@ -278,7 +333,7 @@ export default function Patients() {
               </button>
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                onClick={() => setPage(effectivePage + 1)}
                 disabled={effectivePage >= pageCount - 1}
                 className="btn-ghost h-8 px-2"
                 aria-label="Next page"
