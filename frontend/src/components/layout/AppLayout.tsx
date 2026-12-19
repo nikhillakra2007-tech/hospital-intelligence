@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Outlet, useLocation } from "react-router-dom";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
 import Sidebar from "@/components/layout/Sidebar";
 import { IconClose, IconMenu, IconMoon, IconSun } from "@/components/common/icons";
 import { useBackendStatus } from "@/hooks/useApi";
@@ -159,7 +160,9 @@ export default function AppLayout() {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: "easeOut" }}
               >
-                <Outlet />
+                <ErrorBoundary>
+                  <Outlet />
+                </ErrorBoundary>
               </motion.div>
             </AnimatePresence>
           </main>
