@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, extractErrorMessage } from "@/services/api";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { api, extractErrorMessage, getRetryState, subscribeRetryState, type RetryState } from "@/services/api";
 
 interface ApiState<T> {
   data: T | null;
@@ -41,6 +41,14 @@ export function useApi<T>(
   const refetch = useCallback(() => setTick((t) => t + 1), []);
 
   return { ...state, refetch };
+}
+
+/**
+ * Live retry activity, so the UI can say "waking up, retrying" instead of
+ * leaving a silent skeleton on screen while the backend spins up.
+ */
+export function useRetryState(): RetryState {
+  return useSyncExternalStore(subscribeRetryState, getRetryState, getRetryState);
 }
 
 export type BackendStatus = "checking" | "online" | "offline";

@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosAdapter } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "@/services/api";
+import { api, getRetryState, subscribeRetryState, type RetryState } from "@/services/api";
 
 function adapterFailingFirst(failures: number, status = 503) {
   let calls = 0;
@@ -60,6 +60,20 @@ describe("api retry interceptor", () => {
     await vi.advanceTimersByTimeAsync(2000);
     await expect(request).resolves.toMatchObject({ data: { ok: true } });
     expect(calls()).toBe(2);
+  });
+
+  it("reports retry activity so the UI can say it is retrying", async () => {
+    const seen: RetryState[] = [];
+    const unsubscribe = subscribeRetryState((state) => seen.push(state));
+    const { adapter } = adapterFailingFirst(1);
+    const request = api.get("/api/dashboard/summary", { adapter });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getRetryState()).toMatchObject({ active: true, attempt: 2 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await request;
+    expect(getRetryState().active).toBe(false);
+    expect(seen.some((state) => state.active && state.attempt === 2)).toBe(true);
+    unsubscribe();
   });
 
   it("does not retry a 404", async () => {

@@ -39,6 +39,45 @@ const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 const MAX_ATTEMPTS = 4;
 const RETRY_BASE_MS = 2000;
 
+export interface RetryState {
+  active: boolean;
+  attempt: number;
+  maxAttempts: number;
+}
+
+const IDLE_RETRY_STATE: RetryState = { active: false, attempt: 0, maxAttempts: MAX_ATTEMPTS };
+let retryState: RetryState = IDLE_RETRY_STATE;
+let pendingRetries = 0;
+const retryListeners = new Set<(state: RetryState) => void>();
+
+function publishRetryState(next: RetryState) {
+  retryState = next;
+  for (const listener of retryListeners) listener(next);
+}
+
+/** Current retry activity, for the banner that explains a slow first load. */
+export function getRetryState(): RetryState {
+  return retryState;
+}
+
+export function subscribeRetryState(listener: (state: RetryState) => void) {
+  retryListeners.add(listener);
+  listener(retryState);
+  return () => {
+    retryListeners.delete(listener);
+  };
+}
+
+function beginRetry(attempt: number) {
+  pendingRetries += 1;
+  publishRetryState({ active: true, attempt, maxAttempts: MAX_ATTEMPTS });
+}
+
+function endRetry() {
+  pendingRetries = Math.max(0, pendingRetries - 1);
+  if (pendingRetries === 0) publishRetryState(IDLE_RETRY_STATE);
+}
+
 type RetryableConfig = { __attempt?: number; url?: string; method?: string };
 
 api.interceptors.response.use(undefined, async (error: unknown) => {
@@ -53,8 +92,13 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
   const attempt = config.__attempt ?? 1;
   if (attempt >= MAX_ATTEMPTS) return Promise.reject(error);
   config.__attempt = attempt + 1;
-  await new Promise((resolve) => window.setTimeout(resolve, RETRY_BASE_MS * 2 ** (attempt - 1)));
-  return api.request(config);
+  beginRetry(attempt + 1);
+  try {
+    await new Promise((resolve) => window.setTimeout(resolve, RETRY_BASE_MS * 2 ** (attempt - 1)));
+    return await api.request(config);
+  } finally {
+    endRetry();
+  }
 });
 
 export function extractErrorMessage(error: unknown): string {

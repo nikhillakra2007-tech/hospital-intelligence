@@ -4,7 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 import Sidebar from "@/components/layout/Sidebar";
 import { IconClose, IconMenu, IconMoon, IconSun } from "@/components/common/icons";
-import { useBackendStatus } from "@/hooks/useApi";
+import { useBackendStatus, useRetryState } from "@/hooks/useApi";
 import { BACKEND_WAKEUP_HINT, backendStatusLabel } from "@/utils/backendStatus";
 import { cx } from "@/utils/format";
 
@@ -33,6 +33,7 @@ export default function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { theme, setTheme } = useThemeState();
   const status = useBackendStatus();
+  const retry = useRetryState();
   // A free-tier backend can take ~30s to wake; after a few seconds say so.
   const [backendWaking, setBackendWaking] = useState(false);
   useEffect(() => {
@@ -150,6 +151,16 @@ export default function AppLayout() {
               </motion.button>
             </div>
           </header>
+
+          {retry.active && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 sm:px-6 lg:px-8"
+            >
+              The backend is waking up. Retrying automatically (attempt {retry.attempt} of {retry.maxAttempts}); this page fills in on its own.
+            </div>
+          )}
 
           <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <AnimatePresence mode="wait" initial={false}>
