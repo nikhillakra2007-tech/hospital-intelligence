@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRefresh } from "@/context/refresh";
 import { api, extractErrorMessage, getRetryState, subscribeRetryState, type RetryState } from "@/services/api";
 
 interface ApiState<T> {
@@ -17,6 +18,7 @@ export function useApi<T>(
     error: null,
   });
   const [tick, setTick] = useState(0);
+  const { nonce } = useRefresh();
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
@@ -36,7 +38,7 @@ export function useApi<T>(
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [...deps, tick, nonce]);
 
   const refetch = useCallback(() => setTick((t) => t + 1), []);
 

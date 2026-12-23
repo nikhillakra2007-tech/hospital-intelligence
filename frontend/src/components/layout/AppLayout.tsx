@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { Outlet, useLocation } from "react-router-dom";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 import Sidebar from "@/components/layout/Sidebar";
-import { IconClose, IconMenu, IconMoon, IconSun } from "@/components/common/icons";
+import { IconClose, IconMenu, IconMoon, IconRefresh, IconSun } from "@/components/common/icons";
 import { useBackendStatus, useRetryState } from "@/hooks/useApi";
+import { useRefresh } from "@/context/refresh";
 import { BACKEND_WAKEUP_HINT, backendStatusLabel } from "@/utils/backendStatus";
 import { cx } from "@/utils/format";
 
@@ -34,6 +35,7 @@ export default function AppLayout() {
   const { theme, setTheme } = useThemeState();
   const status = useBackendStatus();
   const retry = useRetryState();
+  const { refresh } = useRefresh();
   // A free-tier backend can take ~30s to wake; after a few seconds say so.
   const [backendWaking, setBackendWaking] = useState(false);
   useEffect(() => {
@@ -129,6 +131,16 @@ export default function AppLayout() {
                   {backendStatusLabel(status, backendWaking)}
                 </span>
               </span>
+              <motion.button
+                type="button"
+                aria-label="Refresh data"
+                title="Reload this page's data without reloading the browser tab"
+                onClick={refresh}
+                whileTap={{ scale: 0.88, rotate: -90 }}
+                className="grid h-9 w-9 place-items-center rounded-lg text-ink-soft hover:bg-raised hover:text-ink"
+              >
+                <IconRefresh />
+              </motion.button>
               <motion.button
                 type="button"
                 aria-label="Toggle theme"
